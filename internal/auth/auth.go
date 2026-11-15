@@ -71,7 +71,7 @@ func New(ctx context.Context, cfg Config, db *store.DB, sessions *Sessions) (*Au
 			ClientSecret: cfg.ClientSecret,
 			Endpoint:     provider.Endpoint(),
 			RedirectURL:  baseURL + "/auth/callback",
-			Scopes:       []string{oidc.ScopeOpenID, "profile", "groups"},
+			Scopes:       []string{oidc.ScopeOpenID, oidc.ScopeProfile, "groups"},
 		},
 		verifier:    provider.Verifier(&oidc.Config{ClientID: cfg.ClientID}),
 		editorGroup: cfg.EditorGroup,

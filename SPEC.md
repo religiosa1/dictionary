@@ -218,7 +218,7 @@ user's next login (or when their session expires).
 
 Cookie `session`: `crypto/rand.Text()` (≥128 bits); HttpOnly, SameSite=Lax,
 `Secure` when base URL is https, 30-day fixed lifetime. DB stores the
-sha256 hash. Expired sessions are purged on startup and on each login.
+sha256 hash. Expired sessions are purged on each login.
 
 ### Permission matrix
 
