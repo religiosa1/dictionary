@@ -9,16 +9,17 @@ Examples below use `https://dict.example.com` as the app's public URL.
 
 Create a client in Pocket ID (Administration → OIDC Clients):
 
-| Field                      | Value                                       | Why                                                                                             |
-| -------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Name, Description, Logo    | anything                                    | Shown in Pocket ID only.                                                                        |
-| Client Launch URL          | `https://dict.example.com/`                 | Used by Pocket ID's "My Apps" page.                                                             |
-| Callback URLs              | `https://dict.example.com/auth/callback`    | Must be exactly `DICT_BASE_URL` + `/auth/callback`.                                             |
-| Logout Callback URLs       | `https://dict.example.com/`                 | Must be exactly `DICT_BASE_URL` + `/`: where Pocket ID sends the user back after logout.        |
-| Public Client              | **off**                                     | The app is a server-side (confidential) client and keeps the secret.                            |
-| PKCE                       | **on**                                      | The app always sends a PKCE challenge; this makes Pocket ID require it.                         |
-| Requires Re-Authentication | off                                         | Would only add a passkey prompt per login; app sessions last 30 days anyway.                    |
-| Skip Consent Screen        | on (optional)                               | First-party app, the consent screen adds nothing. If off, each user approves it once.           |
+| Field                      | Value                                              | Why                                                                                                                                       |
+| -------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Name, Description, Logo    | anything                                           | Shown in Pocket ID only.                                                                                                                  |
+| Client Launch URL          | `https://dict.example.com/`                        | Used by Pocket ID's "My Apps" page.                                                                                                       |
+| Callback URLs              | `https://dict.example.com/auth/callback`           | Must be exactly `DICT_BASE_URL` + `/auth/callback`.                                                                                       |
+| Logout Callback URLs       | `https://dict.example.com/`                        | Must be exactly `DICT_BASE_URL` + `/`: where Pocket ID sends the user back after logout.                                                  |
+| Back-channel logout URL    | `https://dict.example.com/auth/backchannel-logout` | Optional. Pocket ID calls it when a user loses access (e.g. disabled); the app ends all their sessions. Must be reachable from Pocket ID. |
+| Public Client              | **off**                                            | The app is a server-side (confidential) client and keeps the secret.                                                                      |
+| PKCE                       | **on**                                             | The app always sends a PKCE challenge; this makes Pocket ID require it.                                                                   |
+| Requires Re-Authentication | off                                                | Would only add a passkey prompt per login; app sessions last 30 days anyway.                                                              |
+| Skip Consent Screen        | on (optional)                                      | First-party app, the consent screen adds nothing. If off, each user approves it once.                                                     |
 
 After saving, copy the client ID and secret into the app's env file (see
 [`deploy/env.example`](../deploy/env.example)):
@@ -118,8 +119,13 @@ sequenceDiagram
 - Logout is RP-initiated: after deleting its own session the app sends the
   browser to Pocket ID's `end_session_endpoint`, which ends the Pocket ID
   login and redirects back to the app's home page. So the next login, to any
-  app using Pocket ID, needs a passkey again. Other apps' own sessions stay:
-  Pocket ID doesn't notify them.
+  app using Pocket ID, needs a passkey again. Other apps' own sessions stay,
+  unless they have a back-channel logout URL.
+- Back-channel logout: Pocket ID POSTs a signed `logout_token` to
+  `/auth/backchannel-logout`. The app verifies it like an ID token (issuer,
+  audience, signature, expiry), requires the back-channel logout event and no
+  nonce, then deletes every session of the token's `sub`. Sessions aren't
+  tied to Pocket ID's `sid`, so all of that user's devices are logged out.
 - Without a valid `id_token_hint` Pocket ID asks the user to confirm instead
   of redirecting back. Sessions without an ID token (created before 0.2.0)
   therefore log out locally only.

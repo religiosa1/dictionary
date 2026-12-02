@@ -199,8 +199,14 @@ Russian search: deferred. Would be a second FTS table fed from
   `client_id`, `id_token_hint` and `post_logout_redirect_uri` = base URL +
   `/`. PocketID ends its own login and redirects back home. Without a stored
   ID token PocketID would ask to confirm, so such sessions log out locally
-  only. Other apps using PocketID keep their sessions (no back-channel
-  logout).
+  only. Other apps using PocketID keep their sessions, unless they do
+  back-channel logout too.
+- `POST /auth/backchannel-logout` — OIDC Back-Channel Logout: PocketID posts a
+  `logout_token` when a user loses access. Verified like an ID token (issuer,
+  audience, signature, expiry), plus the back-channel logout event claim and
+  no `nonce`; then every session of its `sub` is deleted (sessions don't keep
+  PocketID's `sid`). Invalid token → 400. `jti` replay isn't tracked: a
+  replay only ends the same sessions again.
 
 Who may log in at all is controlled in PocketID (allowed groups on the OIDC
 client). The app trusts anyone PocketID lets through as at least a reader.
@@ -246,6 +252,7 @@ modern browsers send `Sec-Fetch-Site` anyway. SameSite=Lax is a second layer.
 | GET    | `/tags`                         | read   | all tags with counts, links to `/?tag=`        |
 | GET    | `/auth/login`, `/auth/callback` | —      | OIDC                                           |
 | POST   | `/auth/logout`                  | —      | RP-initiated logout                            |
+| POST   | `/auth/backchannel-logout`      | —      | back-channel logout from PocketID              |
 | GET    | `/static/...`                   | —      | embedded assets; content-hash ETag, `no-cache` |
 
 Only GET/POST, so every form works without JS. Writes use
@@ -376,8 +383,6 @@ $request_id`.
 - Russian search (FTS on meanings).
 - Backups (e.g. nightly `VACUUM INTO` systemd timer).
 - Revision history, admin UI, JSON API, multi-tag filter, i18n.
-- Back-channel logout: PocketID notifying the app when a user is disabled
-  or loses group access, to drop their sessions before they expire.
 - Fragment responses: render only the `results` block when
   `HX-Request-Type: partial` (drop `hx-select`, keep `hx-target`), and send
   `Vary: HX-Request-Type`. Saves ~1 KB gzipped per search request.
