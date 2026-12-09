@@ -3,11 +3,13 @@ package web
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"embed"
 	"encoding/hex"
 	"fmt"
 	"html/template"
+	"io"
 	"io/fs"
 	"log/slog"
 	"net/http"
@@ -45,13 +47,29 @@ func New(db *store.DB, publicRead bool) (*Server, error) {
 }
 
 // Handler wraps mux, holding the app and auth routes, in the request
-// middleware. Static assets are served outside it: they need neither sessions
-// nor request logs.
-func Handler(sessions *auth.Sessions, mux *http.ServeMux) http.Handler {
+// middleware. Static assets and the health check are served outside it: they
+// need neither sessions nor request logs.
+func (s *Server) Handler(sessions *auth.Sessions, mux *http.ServeMux) http.Handler {
 	root := http.NewServeMux()
 	root.Handle("GET /static/", http.StripPrefix("/static/", staticHandler()))
+	root.HandleFunc("GET /healthz", s.healthz)
 	root.Handle("/", reqlog.Handler(slog.Default(), http.NewCrossOriginProtection().Handler(sessions.LoadUser(mux))))
 	return root
+}
+
+// healthz reports whether the app can query the database.
+func (s *Server) healthz(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+	defer cancel()
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	var one int
+	if err := s.db.QueryRowContext(ctx, "SELECT 1").Scan(&one); err != nil {
+		slog.Error("health check failed", "err", err)
+		w.WriteHeader(http.StatusServiceUnavailable)
+		_, _ = io.WriteString(w, "db unavailable\n")
+		return
+	}
+	_, _ = io.WriteString(w, "ok\n")
 }
 
 // staticHandler serves the embedded assets with content-hash ETags. Embedded

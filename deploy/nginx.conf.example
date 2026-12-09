@@ -25,6 +25,12 @@ server {
         #                   '$body_bytes_sent rid=$request_id';
         proxy_set_header X-Request-ID $request_id;
     }
+
+    # Health check for uptime monitors; polled often, so not in the access log.
+    location = /healthz {
+        proxy_pass http://127.0.0.1:8080;
+        access_log off;
+    }
 }
 
 server {

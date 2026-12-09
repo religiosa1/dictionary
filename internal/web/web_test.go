@@ -32,7 +32,7 @@ func newTestApp(t *testing.T, publicRead bool) testApp {
 	}
 	mux := http.NewServeMux()
 	server.Register(mux)
-	return testApp{db: db, handler: Handler(auth.NewSessions(db, false), mux)}
+	return testApp{db: db, handler: server.Handler(auth.NewSessions(db, false), mux)}
 }
 
 // login creates a user with a session and returns its cookie.
@@ -290,5 +290,20 @@ func TestStaticRevalidates(t *testing.T) {
 	req.Header.Set("If-None-Match", etag)
 	if rec := app.do(req, nil); rec.Code != http.StatusNotModified {
 		t.Errorf("revalidation status = %d, want 304", rec.Code)
+	}
+}
+
+func TestHealthz(t *testing.T) {
+	app := newTestApp(t, false)
+	rec := app.get("/healthz", nil)
+	if rec.Code != http.StatusOK || rec.Header().Get("X-Request-ID") != "" {
+		t.Fatalf("got %d, X-Request-ID %q; want 200 without request logging", rec.Code, rec.Header().Get("X-Request-ID"))
+	}
+
+	if err := app.db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if rec := app.get("/healthz", nil); rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("closed db: got %d, want 503", rec.Code)
 	}
 }

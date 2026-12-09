@@ -254,6 +254,7 @@ modern browsers send `Sec-Fetch-Site` anyway. SameSite=Lax is a second layer.
 | POST   | `/auth/logout`                  | —      | RP-initiated logout                            |
 | POST   | `/auth/backchannel-logout`      | —      | back-channel logout from PocketID              |
 | GET    | `/static/...`                   | —      | embedded assets; content-hash ETag, `no-cache` |
+| GET    | `/healthz`                      | —      | health check: `SELECT 1`; 200 `ok` / 503       |
 
 Only GET/POST, so every form works without JS. Writes use
 POST-redirect-GET.
@@ -355,8 +356,9 @@ startup.
 $request_id`.
 - Graceful shutdown on SIGTERM.
 - Logging: `log/slog` text to stderr (journald). `reqlog` middleware wraps
-  everything except `/static/` (nginx logs those): per request an ID and a
-  logger tagged with `request_id`, `method`, `path`, taken in handlers via
+  everything except `/static/` (nginx logs those) and `/healthz` (polled,
+  would flood the log; a failed check is still logged): per request an ID
+  and a logger tagged with `request_id`, `method`, `path`, taken in handlers via
   `reqlog.From(ctx)`; `LoadUser` adds `user` via `reqlog.Add`. The ID is
   taken from the `X-Request-ID` request header (nginx's `$request_id`) if
   it's up to 64 chars of `[A-Za-z0-9._-]`, else a new UUIDv7; returned as

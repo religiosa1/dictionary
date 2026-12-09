@@ -108,7 +108,7 @@ func run() error {
 	app.Register(mux)
 
 	slog.Warn("DEV SERVER: anyone can log in as anyone", "addr", "http://"+listenAddr, "db", dbPath)
-	return http.ListenAndServe(listenAddr, web.Handler(sessions, mux))
+	return http.ListenAndServe(listenAddr, app.Handler(sessions, mux))
 }
 
 func isLoopback(addr string) bool {

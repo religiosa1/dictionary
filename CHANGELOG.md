@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-09
+
+### Added
+
+- `GET /healthz` health check: 200 `ok` when the database answers, 503
+  otherwise. No auth, not in the request log; nginx example skips it in
+  the access log too
+
 ## [0.5.0] - 2026-12-02
 
 ### Added
@@ -108,7 +116,8 @@ Initial version.
 - Dev server (`cmd/devserver`) with a fake login, for local testing.
 - systemd unit, nginx and env examples; Pocket ID setup docs.
 
-[Unreleased]: https://github.com/religiosa1/dictionary/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/religiosa1/dictionary/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/religiosa1/dictionary/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/religiosa1/dictionary/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/religiosa1/dictionary/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/religiosa1/dictionary/compare/v0.2.1...v0.3.0
